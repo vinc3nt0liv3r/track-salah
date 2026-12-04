@@ -1,9 +1,10 @@
-// Firebase console se apni web-app ki config yahan paste karein (README dekhein).
-// Jab tak "PASTE" likha hai, app sirf local mode (is device ke browser me) chalegi.
+// Firebase web config (ye keys public hoti hain; data ki hifazat firestore.rules se hoti hai).
 export const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  appId: "PASTE_APP_ID",
+  apiKey: "AIzaSyCmqlMbbL7XsmyH-kCtTJeJsuikcE0MacQ",
+  authDomain: "track-salah-d2058.firebaseapp.com",
+  projectId: "track-salah-d2058",
+  storageBucket: "track-salah-d2058.firebasestorage.app",
+  messagingSenderId: "69469323041",
+  appId: "1:69469323041:web:84190965bb8e67c56d0860",
 };
 export const cloudEnabled = !firebaseConfig.apiKey.startsWith("PASTE");
