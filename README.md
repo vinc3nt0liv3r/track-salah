@@ -26,3 +26,6 @@ Phone ke browser me site kholein > Share/Menu > **Add to Home Screen**.
 
 ## Files
 index.html, styles.css, app.js (screens), model.js (hisaab), logic.js, wallpaper.js (PNG), cloud.js (Firebase), config.js, firestore.rules, vercel.json
+
+## Zabanen
+Header me language button hai: Roman Urdu, English, اردو (RTL). Choice us device ke browser me yaad rehti hai. Wallpaper bhi usi zaban me banta hai.

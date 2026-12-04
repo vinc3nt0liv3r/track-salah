@@ -1,4 +1,5 @@
-import { PRAYERS, WEEKDAYS, fmtLong, fmt } from './logic.js';
+import { PRAYERS, fmt } from './logic.js';
+import { t, getLang, isRTL, weekdayName, fmtLong, prayerName, QUOTES, T3 } from './i18n.js';
 
 export const THEMES = [
   { id: 'ocean', name: 'Samundar', c: ['#0d2640', '#1d5c78', '#44aaa5'], accent: '#ffd98e' },
@@ -28,33 +29,16 @@ export function sizeOf(wp) {
   return { w: s.w, h: s.h };
 }
 
-const QUOTES = {
-  great: [
-    ['Sunlo! Allah ke zikr se hi dilon ko itminan milta hai.', 'Surah Ar-Ra’d 13:28'],
-    ['Allah ko sab se pasand amal wo hai jo hamesha kiya jaye, chahe thora ho.', 'Hadith (Bukhari, Muslim)'],
-    ['Agar tum shukr karoge to main tumhein aur zyada dunga.', 'Surah Ibrahim 14:7'],
-  ],
-  good: [
-    ['Beshak namaz mominon par muqarrar waqton me farz hai.', 'Surah An-Nisa 4:103'],
-    ['Sabr aur namaz se madad mango.', 'Surah Al-Baqarah 2:153'],
-    ['Beshak har mushkil ke saath aasani hai.', 'Surah Ash-Sharh 94:6'],
-  ],
-  low: [
-    ['Allah ki rehmat se mayoos na ho.', 'Surah Az-Zumar 39:53'],
-    ['Gunah se tauba karne wala aisa hai jaise us ne gunah kiya hi nahi.', 'Hadith (Ibn Majah)'],
-    ['Kal guzar gaya, aaj naya mauqa hai. Ek namaz se phir shuru karo.', 'Yaad dahani'],
-  ],
-};
 export function pickMessage(d) {
   const p5 = d.statuses.slice(0, 5).filter(s => s === 'p').length;
   const tier = p5 === 5 ? 'great' : p5 >= 3 || d.madeUp > 0 ? 'good' : 'low';
-  const pool = QUOTES[tier], q = pool[d.dn % pool.length];
+  const pool = QUOTES[tier], q = T3(pool[d.dn % pool.length]);
   let head;
-  if (p5 === 5 && d.madeUp > 0) head = `Paanchon namazen aur ${d.madeUp} qaza. Mashallah!`;
-  else if (p5 === 5) head = 'Paanchon namazen ada. Alhamdulillah!';
-  else if (d.madeUp > 0) head = `${d.madeUp} qaza ada ki. Chalte rahein!`;
-  else if (p5 >= 3) head = `${p5} namazen ada. Kal aur behtar!`;
-  else head = 'Naya din, nayi shuruaat.';
+  if (p5 === 5 && d.madeUp > 0) head = t('h_all_made', { n: d.madeUp });
+  else if (p5 === 5) head = t('h_all');
+  else if (d.madeUp > 0) head = t('h_made', { n: d.madeUp });
+  else if (p5 >= 3) head = t('h_some', { n: p5 });
+  else head = t('h_new');
   return { head, quote: q[0], ref: q[1] };
 }
 
@@ -79,7 +63,7 @@ export function drawWallpaper(cv, W, H, d, wp) {
   cv.width = W; cv.height = H;
   const x = cv.getContext('2d'), th = resolveTheme(wp, d.dn), light = !!th.light, rand = rng(d.dn * 2654435761);
   const ink = light ? '#13262c' : '#ffffff', soft = light ? 'rgba(19,38,44,.70)' : 'rgba(255,255,255,.74)';
-  const SERIF = `'Lora', Georgia, 'Times New Roman', serif`, SANS = `'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif`;
+  const rtl = isRTL(), SERIF = rtl ? `'Noto Naskh Arabic', 'Amiri', serif` : `'Lora', Georgia, 'Times New Roman', serif`, SANS = rtl ? `'Noto Naskh Arabic', 'Amiri', sans-serif` : `'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif`;
   const R = Math.hypot(W, H) / 2, a = (68 + (d.dn * 13) % 50) * Math.PI / 180;
   const g = x.createLinearGradient(W / 2 - Math.cos(a) * R, H / 2 - Math.sin(a) * R, W / 2 + Math.cos(a) * R, H / 2 + Math.sin(a) * R);
   g.addColorStop(0, th.c[0]); g.addColorStop(0.55, th.c[1]); g.addColorStop(1, th.c[2]);
@@ -101,10 +85,10 @@ export function drawWallpaper(cv, W, H, d, wp) {
   if (!light) { const v = x.createLinearGradient(0, H * 0.45, 0, H); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.30)'); x.fillStyle = v; x.fillRect(0, 0, W, H); }
 
   const land = W > H * 1.1;
-  const msg = pickMessage(d), rel = relLabel(d.iso);
+  const msg = pickMessage(d), rel = relKey(d.iso);
   const T = (s, cx, y, size, weight, color, align = 'center', fam = SANS, italic = false, ls = 0) => {
-    x.font = `${italic ? 'italic ' : ''}${weight} ${size * u}px ${fam}`; x.fillStyle = color; x.textAlign = align; x.textBaseline = 'alphabetic';
-    try { x.letterSpacing = `${ls * u}px`; } catch { }
+    x.font = `${italic && !rtl ? 'italic ' : ''}${weight} ${size * u}px ${fam}`; x.fillStyle = color; x.textAlign = align; x.textBaseline = 'alphabetic'; x.direction = rtl ? 'rtl' : 'ltr';
+    try { x.letterSpacing = `${rtl ? 0 : ls * u}px`; } catch { }
     x.fillText(s, cx, y);
     try { x.letterSpacing = '0px'; } catch { }
   };
@@ -115,18 +99,18 @@ export function drawWallpaper(cv, W, H, d, wp) {
   var u = land ? Math.min(H / 1080, W / 1920) : Math.min(W / 1080, (H * 0.74) / (H_DATE + G + colsH + G + H_Q));
 
   const dateBlock = (cx, y) => {
-    T(`${rel} KI PROGRESS`, cx, y + 30 * u, 28, 800, rgba(th.accent, 0.95), 'center', SANS, false, 7);
-    T(WEEKDAYS[d.wd], cx, y + 138 * u, 116, 700, ink, 'center', SERIF);
-    T(fmtLong(d.iso), cx, y + 196 * u, 44, 600, ink);
-    let yy = y + 196 * u;
+    T(t(rel), cx, y + 30 * u, rtl ? 32 : 28, 800, rgba(th.accent, 0.95), 'center', SANS, false, 7);
+    T(weekdayName(d.wd), cx, y + 132 * u, rtl ? 104 : 116, 700, ink, 'center', SERIF);
+    T(fmtLong(d.iso), cx, y + 204 * u, 44, 600, ink);
+    let yy = y + 204 * u;
     if (wp.hijri && d.hijri) { yy += 48 * u; T(d.hijri, cx, yy, 32, 600, soft); }
-    if (d.wd === 5) { yy += 54 * u; T('Jumma Mubarak', cx, yy, 36, 800, rgba(th.accent, 1), 'center', SERIF, true); }
+    if (d.wd === 5) { yy += 54 * u; T(t('wl_jumma'), cx, yy, 36, 800, rgba(th.accent, 1), 'center', SERIF, true); }
   };
 
   const circles = (cx, y, w) => {
     const n = d.witr ? 6 : 5, step = Math.min(w / n, 190 * u), r = Math.min(60 * u, step * 0.36), x0 = cx - step * (n - 1) / 2, cy = y + r;
     for (let i = 0; i < n; i++) {
-      const s = d.statuses[i], px = x0 + step * i;
+      const s = d.statuses[i], px = x0 + step * (rtl ? n - 1 - i : i);
       x.lineWidth = Math.max(3, 5 * u);
       if (s === 'p' || s === 'm') {
         x.fillStyle = s === 'p' ? th.accent : (light ? '#2a77b8' : '#8ccbff');
@@ -141,12 +125,13 @@ export function drawWallpaper(cv, W, H, d, wp) {
         x.strokeStyle = rgba(light ? '#13262c' : '#ffffff', 0.32); x.setLineDash([10 * u, 10 * u]);
         x.beginPath(); x.arc(px, cy, r, 0, 7); x.stroke(); x.setLineDash([]);
       }
-      T(i === 1 && d.wd === 5 ? 'Jumma' : PRAYERS[i].ur, px, cy + r + 42 * u, 27, 700, soft);
+      T(prayerName(PRAYERS[i], i === 1 && d.wd === 5), px, cy + r + 42 * u, 27, 700, soft);
     }
   };
 
   const stats = (cx, y, w) => {
-    const items = [[fmt(d.madeUp), 'Qaza ada'], [fmt(d.owed), 'Baqi qaza'], [fmt(d.streak), 'Din streak']];
+    const items = [[fmt(d.madeUp), t('wl_made')], [fmt(d.owed), t('wl_owed')], [fmt(d.streak), t('wl_streak')]];
+    if (rtl) items.reverse();
     const cw = w / items.length;
     items.forEach((it, i) => {
       const px = cx - w / 2 + cw * (i + 0.5);
@@ -158,19 +143,21 @@ export function drawWallpaper(cv, W, H, d, wp) {
   };
 
   const fitText = (s, maxW, size, weight) => {
-    x.font = `${weight} ${size * u}px ${SANS}`;
+    x.font = `${weight} ${size * u}px ${SANS}`; x.direction = rtl ? 'rtl' : 'ltr';
     if (x.measureText(s).width <= maxW) return s;
     while (s.length > 3 && x.measureText(s + '…').width > maxW) s = s.slice(0, -1);
     return s.trimEnd() + '…';
   };
   const deeds = (cx, y, w) => {
-    const gap = 36 * u, cw = (w - gap) / 2, L = d.deedList;
-    [['Kiye gaye kaam', L.do, cx - w / 2], ['Se bache', L.dont, cx - w / 2 + cw + gap]].forEach(([title, list, left]) => {
-      const done = list.filter(i => i.on).length;
-      T(`${title}  ${done}/${list.length}`, left, y + 28 * u, 27, 800, rgba(th.accent, 1), 'left', SANS, false, 1);
+    const gap = 36 * u, cw = (w - gap) / 2, L = d.deedList, X0 = cx - w / 2;
+    const cols = [[t('wl_done'), L.do], [t('wl_avoid'), L.dont]];
+    if (rtl) cols.reverse();
+    cols.forEach(([title, list], ci) => {
+      const left = X0 + ci * (cw + gap), done = list.filter(i => i.on).length, anchor = rtl ? left + cw : left, al = rtl ? 'right' : 'left', sgn = rtl ? -1 : 1;
+      T(`${title}  ${done}/${list.length}`, anchor, y + 28 * u, rtl ? 30 : 27, 800, rgba(th.accent, 1), al, SANS, false, 1);
       x.strokeStyle = rgba(light ? '#13262c' : '#ffffff', 0.18); x.lineWidth = 2 * u; x.beginPath(); x.moveTo(left, y + 42 * u); x.lineTo(left + cw, y + 42 * u); x.stroke();
       list.slice(0, rows).forEach((it, k) => {
-        const ry = y + (46 + 20 + k * 40) * u, rr_ = 11 * u, px = left + rr_;
+        const ry = y + (46 + 20 + k * 40) * u, rr_ = 11 * u, px = anchor + sgn * rr_;
         if (it.on) {
           x.fillStyle = th.accent; x.beginPath(); x.arc(px, ry - 9 * u, rr_, 0, 7); x.fill();
           x.strokeStyle = light ? '#fff' : '#10222c'; x.lineWidth = Math.max(2.5, 3 * u); x.lineCap = 'round'; x.lineJoin = 'round';
@@ -179,9 +166,9 @@ export function drawWallpaper(cv, W, H, d, wp) {
           x.strokeStyle = rgba(light ? '#13262c' : '#ffffff', 0.35); x.lineWidth = Math.max(2, 2.5 * u);
           x.beginPath(); x.arc(px, ry - 9 * u, rr_, 0, 7); x.stroke();
         }
-        T(fitText(it.label, cw - 38 * u, 25, it.on ? 700 : 600), left + 34 * u, ry, 25, it.on ? 700 : 600, it.on ? ink : soft, 'left');
+        T(fitText(it.label, cw - 38 * u, 25, it.on ? 700 : 600), anchor + sgn * 34 * u, ry, rtl ? 27 : 25, it.on ? 700 : 600, it.on ? ink : soft, al);
       });
-      if (list.length > rows) T(`+${list.length - rows} aur`, left, y + (46 + 20 + rows * 40) * u - 4 * u, 20, 600, soft, 'left');
+      if (list.length > rows) T(t('wl_more', { n: list.length - rows }), anchor, y + (46 + 20 + rows * 40) * u - 4 * u, 20, 600, soft, al);
     });
   };
 
@@ -192,7 +179,7 @@ export function drawWallpaper(cv, W, H, d, wp) {
     T(msg.head, cx, y + 64 * u, 36, 800, rgba(th.accent, 1), 'center', SANS);
     if (!wp.quote) return;
     let fs = 35, lines;
-    for (; fs >= 22; fs -= 2) { x.font = `italic 600 ${fs * u}px ${SERIF}`; lines = wrap(x, `“${msg.quote}”`, w - 90 * u); if (lines.length <= 3 && (112 + lines.length * fs * 1.38) <= 232) break; }
+    for (; fs >= 22; fs -= 2) { x.font = `${rtl ? '' : 'italic '}600 ${fs * u}px ${SERIF}`; x.direction = rtl ? 'rtl' : 'ltr'; lines = wrap(x, `“${msg.quote}”`, w - 90 * u); if (lines.length <= 3 && (112 + lines.length * fs * 1.38) <= 232) break; }
     lines.forEach((ln, i) => T(ln, cx, y + (118 + i * fs * 1.38) * u, fs, 600, ink, 'center', SERIF, true));
     T(`— ${msg.ref}`, cx, y + 248 * u, 24, 700, soft);
   };
@@ -237,7 +224,7 @@ function calligraphy(x, W, H, d, th, light, rand) {
 export async function ensureFonts() {
   if (!document.fonts?.load) return;
   const t = 'الله أكبر سبحان لا إله ما شاء أستغفر بسم الحمد لله';
-  try { await Promise.all([document.fonts.load("700 80px 'Aref Ruqaa'", t), document.fonts.load("700 80px 'Amiri'", t), document.fonts.load("700 40px 'Lora'"), document.fonts.load("700 40px 'Nunito'")]); } catch { }
+  try { await Promise.all([document.fonts.load("700 80px 'Aref Ruqaa'", t), document.fonts.load("700 80px 'Amiri'", t), document.fonts.load("700 40px 'Lora'"), document.fonts.load("700 40px 'Nunito'"), document.fonts.load("700 40px 'Noto Naskh Arabic'", '\u0646\u0645\u0627\u0632 \u0642\u0636\u0627')]); } catch { }
 }
 function rr(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
 function wrap(x, text, maxW) {
@@ -245,7 +232,7 @@ function wrap(x, text, maxW) {
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
   if (cur) out.push(cur); return out;
 }
-function relLabel(iso) {
-  const t = new Date(), a = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5, [y, m, d] = iso.split('-').map(Number), b = Date.UTC(y, m - 1, d) / 864e5;
-  return a - b === 0 ? 'AAJ' : a - b === 1 ? 'KAL' : 'IS DIN';
+function relKey(iso) {
+  const tt = new Date(), a = Date.UTC(tt.getFullYear(), tt.getMonth(), tt.getDate()) / 864e5, [y, m, d] = iso.split('-').map(Number), b = Date.UTC(y, m - 1, d) / 864e5;
+  return a - b === 0 ? 'wl_progress_today' : a - b === 1 ? 'wl_progress_yest' : 'wl_progress_day';
 }

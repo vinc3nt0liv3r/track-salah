@@ -1,4 +1,5 @@
-import { PRAYERS, dn, fromDn, todayISO, daysInMonth, weekday, addDays, hijri } from './logic.js';
+import { PRAYERS, dn, fromDn, todayISO, daysInMonth, weekday, addDays } from './logic.js';
+import { hijriStr, deedLabel } from './i18n.js';
 import * as cloud from './cloud.js';
 
 const LSK = 'namaz.v1.local';
@@ -173,7 +174,7 @@ export function deedScore(iso) {
 }
 
 export function deedList(iso) {
-  const d = model.profile.deeds, on = new Set(deedsOn(iso)), f = a => a.map(x => ({ label: x.label, on: on.has(x.id) }));
+  const d = model.profile.deeds, on = new Set(deedsOn(iso)), f = a => a.map(x => ({ label: deedLabel(x), on: on.has(x.id) }));
   return { do: f(d.do), dont: f(d.dont) };
 }
 /* ---------- stats ---------- */
@@ -226,6 +227,6 @@ export function dayData(iso) {
   return {
     iso, dn: dn(iso), wd, statuses: [0, 1, 2, 3, 4, 5].map(i => getCell(iso, i) || '-'), witr: p.witr,
     madeUp: qaOn(iso).reduce((s, v) => s + v, 0), owed: stats().owed, streak: streakAsOf(iso),
-    deeds: deedScore(iso), deedList: deedList(iso), hijri: hijri(iso, p.hijriOffset || 0), travel: isTravel(iso),
+    deeds: deedScore(iso), deedList: deedList(iso), hijri: hijriStr(iso, p.hijriOffset || 0, dn), travel: isTravel(iso),
   };
 }
